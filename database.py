@@ -4,22 +4,32 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-def executar_sql(sql, parametros=()):
+
+def executar_sql(sql, parametros=(), buscar_dados=True):
+
     conexao = mysql.connector.connect(
         host=os.getenv("DB_HOST"),
-        port=int(os.getenv("DB_PORT")),
+        port=int(os.getenv("DB_PORT", "3306")),
         database=os.getenv("DB_NAME"),
         user=os.getenv("DB_USER"),
         password=os.getenv("DB_PASSWORD")
     )
 
-    cursor = None
+    cursor = conexao.cursor(dictionary=True)
 
     try:
-        cursor = conexao.cursor(dictionary=True)
         cursor.execute(sql, parametros)
-        return cursor.fetchall()
+
+        if buscar_dados:
+            return cursor.fetchall()
+
+        conexao.commit()
+
+        if sql.strip().upper().startswith("INSERT"):
+            return cursor.lastrowid
+
+        return cursor.rowcount
+
     finally:
-        if cursor:
-            cursor.close()
+        cursor.close()
         conexao.close()
